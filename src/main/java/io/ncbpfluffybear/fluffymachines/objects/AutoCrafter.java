@@ -1,5 +1,7 @@
 package io.ncbpfluffybear.fluffymachines.objects;
 
+import io.ncbpfluffybear.fluffymachines.utils.SpeedBudget;
+import io.ncbpfluffybear.fluffymachines.utils.SpeedHook;
 import com.xzavier0722.mc.plugin.slimefun4.storage.controller.SlimefunBlockData;
 import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
 import io.github.thebusybiscuit.slimefun4.api.events.BlockPlacerPlaceEvent;
@@ -69,6 +71,11 @@ public class AutoCrafter extends SlimefunItem implements EnergyNetComponent, Com
         this.material = material;
         this.mblock = (MultiBlockMachine) machineRecipes.getMachine();
         this.multiplier = multiplier;
+
+        // compressed machines follow their original machine and are not listed on their own
+        if (multiplier <= 1) {
+            SpeedHook.register(getId());
+        }
 
         constructMenu(CompressedUtils.name(displayName, multiplier));
         addItemHandler(onPlace());
@@ -298,7 +305,7 @@ public class AutoCrafter extends SlimefunItem implements EnergyNetComponent, Com
                 ItemStack output = RecipeType.getRecipeOutputList(mblock, input).clone();
 
                 // A compressed crafter crafts as many times as the inputs, the energy and the output space allow
-                int times = Math.min(multiplier, getAvailableCrafts(menu));
+                int times = Math.min(multiplier * craftBudget(block), getAvailableCrafts(menu));
                 times = CompressedUtils.affordable(getCharge(block.getLocation()), getEnergyConsumption(), times);
                 times = CompressedUtils.maxFitting(menu, output, times, getOutputSlots());
                 if (times <= 0) {
@@ -377,5 +384,19 @@ public class AutoCrafter extends SlimefunItem implements EnergyNetComponent, Com
                 (p, slot, item, action) -> false);
         }
     }
-}
 
+    /**
+     * The id used for machine-speed.yml: compressed machines (<id>_X<multiplier>) use the original machine.
+     */
+    @Nonnull
+    public String getSpeedId() {
+        return multiplier > 1 ? getId().replaceFirst("_X" + multiplier + "$", "") : getId();
+    }
+
+    /**
+     * How many crafts the speed of machine-speed.yml allows in this tick (the energy is taken per craft).
+     */
+    private int craftBudget(@Nonnull Block block) {
+        return SpeedBudget.crafts(getSpeedId(), block.getLocation());
+    }
+}

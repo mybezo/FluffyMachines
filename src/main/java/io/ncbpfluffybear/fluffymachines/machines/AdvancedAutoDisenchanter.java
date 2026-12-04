@@ -1,5 +1,6 @@
 package io.ncbpfluffybear.fluffymachines.machines;
 
+import io.ncbpfluffybear.fluffymachines.utils.SpeedHook;
 import com.xzavier0722.mc.plugin.slimefun4.storage.controller.SlimefunBlockData;
 import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
@@ -69,6 +70,9 @@ public class AdvancedAutoDisenchanter extends SlimefunItem implements EnergyNetC
 
     public AdvancedAutoDisenchanter(ItemGroup category, SlimefunItemStack item, RecipeType recipeType, ItemStack[] recipe) {
         super(category, item, recipeType, recipe);
+
+        // the speed is set in machine-speed.yml of the Slimefun fork
+        SpeedHook.register(getId());
 
         addItemHandler(onBreak());
         addItemSetting(useLevelLimit, levelLimit);
@@ -167,7 +171,9 @@ public class AdvancedAutoDisenchanter extends SlimefunItem implements EnergyNetC
     protected void tick(Block b) {
 
         // Check if power is sufficient
-        if (getCharge(b.getLocation()) < ENERGY_CONSUMPTION) {
+        // the energy per tick follows the speed, so the energy of one disenchant stays the same
+        int tickEnergy = SpeedHook.scaleEnergy(getId(), ENERGY_CONSUMPTION, getCapacity());
+        if (getCharge(b.getLocation()) < tickEnergy) {
             return;
         }
 
@@ -207,13 +213,13 @@ public class AdvancedAutoDisenchanter extends SlimefunItem implements EnergyNetC
         }
 
         // Check if we are ready to send the output
-        if (currentProgress < PROCESS_TIME_TICKS) {
+        if (currentProgress < getProcessTicks()) {
             progress.put(pos, ++currentProgress);
 
-            ChestMenuUtils.updateProgressbar(inv, PROGRESS_SLOT, PROCESS_TIME_TICKS - currentProgress,
-                PROCESS_TIME_TICKS, PROGRESS_ITEM);
+            ChestMenuUtils.updateProgressbar(inv, PROGRESS_SLOT, getProcessTicks() - currentProgress,
+                getProcessTicks(), PROGRESS_ITEM);
 
-            removeCharge(b.getLocation(), ENERGY_CONSUMPTION);
+            removeCharge(b.getLocation(), tickEnergy);
 
             return;
         }
@@ -251,8 +257,8 @@ public class AdvancedAutoDisenchanter extends SlimefunItem implements EnergyNetC
         // Reset progress
         progress.put(pos, 0);
         currentProgress = progress.getOrDefault(pos, 0);
-        ChestMenuUtils.updateProgressbar(inv, PROGRESS_SLOT, PROCESS_TIME_TICKS - currentProgress,
-            PROCESS_TIME_TICKS, PROGRESS_ITEM);
+        ChestMenuUtils.updateProgressbar(inv, PROGRESS_SLOT, getProcessTicks() - currentProgress,
+            getProcessTicks(), PROGRESS_ITEM);
         setSelectedIndex(b, -2); // Set selection to "Reload"
         inv.replaceExistingItem(SELECTION_SLOT, DEFAULT_SELECTION_ITEM.clone()); // Reset selection item
     }
@@ -404,5 +410,12 @@ public class AdvancedAutoDisenchanter extends SlimefunItem implements EnergyNetC
     @Override
     public int getCapacity() {
         return CAPACITY;
+    }
+
+    /**
+     * The ticks of one disenchant after the speed of machine-speed.yml (PROCESS_TIME_TICKS is the base).
+     */
+    private int getProcessTicks() {
+        return SpeedHook.ticks(getId(), PROCESS_TIME_TICKS);
     }
 }

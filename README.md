@@ -3,7 +3,7 @@
 [![Java CI](https://github.com/mybezo/FluffyMachines/actions/workflows/maven.yml/badge.svg)](https://github.com/mybezo/FluffyMachines/actions/workflows/maven.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE.txt)
 
-A [Slimefun](https://github.com/Slimefun/Slimefun4) addon full of handy machines, tools and storage: auto crafters,
+A [Slimefun](https://github.com/mybezo/Slimefun4-Gugu) addon full of handy machines, tools and storage: auto crafters,
 bottomless barrels, portable chargers, warp pads and more.
 
 > Originally made by [NCBPFluffyBear](https://github.com/NCBPFluffyBear/FluffyMachines) ("These are some thrown
@@ -26,14 +26,18 @@ bottomless barrels, portable chargers, warp pads and more.
 
 | Dependency | Required | Notes |
 |---|---|---|
-| [Slimefun4 (SlimefunGuguProject)](https://github.com/SlimefunGuguProject/Slimefun4) | Yes | Uses the database storage API, so the official Slimefun build will not work |
+| The [mybezo Slimefun edition](https://github.com/mybezo/Slimefun4-Gugu) ([latest build](https://github.com/mybezo/Slimefun4-Gugu/releases/tag/exp)) | Yes | Uses the database storage API, so the official Slimefun build will not work. The machine speed needs this edition |
 | GuizhanLibPlugin | Yes | |
 | [mcMMO](https://github.com/mcMMO-Dev/mcMMO) | No | Explosive tools can give mcMMO XP |
 | NoCheatPlus | No | Compatibility hooks |
 
 ## Download
 
-[Download FluffyMachines](https://resources.guizhanss.com/plugin/FluffyMachines)
+Download the latest build of this fork from the
+[Actions tab](https://github.com/mybezo/FluffyMachines/actions/workflows/maven.yml): open a run and download the
+**FluffyMachines** artifact.
+
+Original build: [resources.guizhanss.com](https://resources.guizhanss.com/plugin/FluffyMachines)
 
 Drop the jar into your `plugins` folder together with the required plugins above, then restart the server.
 
@@ -149,6 +153,19 @@ Main command: `/fluffymachines` (alias `/fm`). Commands can only be run by playe
 | `/fm addinfo <key> <value>` | `fluffymachines.admin` | Sets block data on the Slimefun block you are looking at |
 | `/fm saveplayers` | `fluffymachines.admin` | Saves all player data |
 
+## Machine speed
+
+The speed of the machines is set by the [mybezo Slimefun edition](https://github.com/mybezo/Slimefun4-Gugu), not by FluffyMachines: edit `plugins/Slimefun/machine-speed.yml` or use
+`/sf tick speed <machine id> <multiplier>` (`1` = default, `2` = twice as fast).
+
+- **Process time:** the Electric Dust Fabricator and Recycler, the Smart Factory and the Advanced Auto Disenchanter. The energy
+  per tick follows the speed, so the energy per product stays the same.
+- **Crafts per tick:** the Auto Crafting Table, Auto Table Saw, Auto Ancient Altar and the other auto crafters craft once per
+  Slimefun tick, so speed `2` makes them craft twice per tick (up to 64) and `0.5` once every other tick. The energy is taken
+  per craft, so it stays the same per product.
+- Compressed machines use the speed of their original machine, and the generators are covered by the automatic mode of Slimefun.
+- No item is changed. On a Slimefun without this feature the machines run at their normal speed.
+
 ## FAQ
 
 **Can cargo be used on the Foundry?**
@@ -160,7 +177,7 @@ Holograms are off by default. Open the barrel and click the hologram button to t
 check that `show-hologram` is `true` in `Items.yml`.
 
 **Does this work with the official Slimefun?**
-No. This version uses the database storage of the SlimefunGuguProject Slimefun build. For the official Slimefun, use
+No. This version uses the database storage of the [mybezo Slimefun edition](https://github.com/mybezo/Slimefun4-Gugu). For the official Slimefun, use
 the [original FluffyMachines](https://github.com/NCBPFluffyBear/FluffyMachines).
 
 ## Building from source

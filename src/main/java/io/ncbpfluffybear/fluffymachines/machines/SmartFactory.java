@@ -1,5 +1,6 @@
 package io.ncbpfluffybear.fluffymachines.machines;
 
+import io.ncbpfluffybear.fluffymachines.utils.SpeedHook;
 import com.xzavier0722.mc.plugin.slimefun4.storage.controller.SlimefunBlockData;
 import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
@@ -92,6 +93,11 @@ public class SmartFactory extends SlimefunItem implements EnergyNetComponent, Re
     public SmartFactory(ItemGroup itemGroup, SlimefunItemStack item, RecipeType recipeType, ItemStack[] recipe, int multiplier) {
         super(itemGroup, item, recipeType, recipe);
         this.multiplier = multiplier;
+
+        // compressed machines follow their original machine and are not listed on their own
+        if (multiplier <= 1) {
+            SpeedHook.register(getId());
+        }
 
         for (SlimefunItemStack sfItem : ACCEPTED_ITEMS) {
             List<ItemStack[]> variationList = new ArrayList<>();
@@ -229,8 +235,8 @@ public class SmartFactory extends SlimefunItem implements EnergyNetComponent, Re
             return;
         }
 
-        // Check if power is sufficient
-        if (getCharge(b.getLocation()) < getEnergyConsumption()) {
+        // Check if power is sufficient (the energy per tick follows the speed)
+        if (getCharge(b.getLocation()) < getTickEnergy()) {
             return;
         }
 
@@ -246,13 +252,13 @@ public class SmartFactory extends SlimefunItem implements EnergyNetComponent, Re
         }
 
         // Countdown progress
-        if (currentProgress < PROCESS_TIME_TICKS) {
+        if (currentProgress < getProcessTicks()) {
             progress.put(pos, ++currentProgress);
 
-            ChestMenuUtils.updateProgressbar(inv, PROGRESS_SLOT, PROCESS_TIME_TICKS - currentProgress,
-                    PROCESS_TIME_TICKS, PROGRESS_ITEM);
+            ChestMenuUtils.updateProgressbar(inv, PROGRESS_SLOT, getProcessTicks() - currentProgress,
+                    getProcessTicks(), PROGRESS_ITEM);
 
-            removeCharge(b.getLocation(), getEnergyConsumption());
+            removeCharge(b.getLocation(), getTickEnergy());
             return;
         }
 
@@ -321,7 +327,7 @@ public class SmartFactory extends SlimefunItem implements EnergyNetComponent, Re
      * and energy is only used for that amount.
      */
     private void compressedTick(Block b) {
-        int energyPerItem = getEnergyConsumption();
+        int energyPerItem = getTickEnergy();
         int charge = getCharge(b.getLocation());
         if (charge < energyPerItem) {
             return;
@@ -358,11 +364,11 @@ public class SmartFactory extends SlimefunItem implements EnergyNetComponent, Re
         }
 
         // Countdown progress
-        if (currentProgress < PROCESS_TIME_TICKS) {
+        if (currentProgress < getProcessTicks()) {
             progress.put(pos, ++currentProgress);
 
-            ChestMenuUtils.updateProgressbar(inv, PROGRESS_SLOT, PROCESS_TIME_TICKS - currentProgress,
-                    PROCESS_TIME_TICKS, PROGRESS_ITEM);
+            ChestMenuUtils.updateProgressbar(inv, PROGRESS_SLOT, getProcessTicks() - currentProgress,
+                    getProcessTicks(), PROGRESS_ITEM);
 
             removeCharge(b.getLocation(), energyPerItem * amount);
             return;
@@ -429,8 +435,8 @@ public class SmartFactory extends SlimefunItem implements EnergyNetComponent, Re
     private void resetProgress(BlockPosition pos, BlockMenu inv) {
         // Reset progress
         progress.put(pos, 0);
-        ChestMenuUtils.updateProgressbar(inv, PROGRESS_SLOT, PROCESS_TIME_TICKS,
-            PROCESS_TIME_TICKS, PROGRESS_ITEM);
+        ChestMenuUtils.updateProgressbar(inv, PROGRESS_SLOT, getProcessTicks(),
+            getProcessTicks(), PROGRESS_ITEM);
     }
 
     private ItemStack[] collectRawRecipe(SlimefunItem key) {
@@ -613,5 +619,27 @@ public class SmartFactory extends SlimefunItem implements EnergyNetComponent, Re
     @Override
     public int getMultiplier() {
         return multiplier;
+    }
+
+    /**
+     * The id used for machine-speed.yml: compressed machines (<id>_X<multiplier>) use the original machine.
+     */
+    @Nonnull
+    public String getSpeedId() {
+        return multiplier > 1 ? getId().replaceFirst("_X" + multiplier + "$", "") : getId();
+    }
+
+    /**
+     * The ticks of one process after the speed of machine-speed.yml (PROCESS_TIME_TICKS is the base).
+     */
+    private int getProcessTicks() {
+        return SpeedHook.ticks(getSpeedId(), PROCESS_TIME_TICKS);
+    }
+
+    /**
+     * The energy per tick of a process with the speed, so the energy of one product stays the same.
+     */
+    private int getTickEnergy() {
+        return SpeedHook.scaleEnergy(getSpeedId(), getEnergyConsumption(), getCapacity());
     }
 }

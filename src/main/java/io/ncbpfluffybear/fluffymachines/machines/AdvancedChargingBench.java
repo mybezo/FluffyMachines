@@ -102,4 +102,10 @@ public class AdvancedChargingBench extends AContainer {
     public String getMachineIdentifier() {
         return "ADVANCED_CHARGING_BENCH";
     }
+
+    // no @Override: this method only exists in the Slimefun fork with machine-speed.yml. The bench charges items on
+    // its own and does not use the speed, so it is not listed.
+    public boolean hasSpeedMultiplier() {
+        return false;
+    }
 }

@@ -1,5 +1,7 @@
 package io.ncbpfluffybear.fluffymachines.machines;
 
+import io.ncbpfluffybear.fluffymachines.utils.SpeedBudget;
+import io.ncbpfluffybear.fluffymachines.utils.SpeedHook;
 import com.xzavier0722.mc.plugin.slimefun4.storage.controller.SlimefunBlockData;
 import com.xzavier0722.mc.plugin.slimefun4.storage.util.StorageCacheUtils;
 import io.github.thebusybiscuit.slimefun4.api.events.BlockPlacerPlaceEvent;
@@ -72,6 +74,11 @@ public class AutoCraftingTable extends SlimefunItem implements EnergyNetComponen
     public AutoCraftingTable(ItemGroup category, SlimefunItemStack item, RecipeType recipeType, ItemStack[] recipe, int multiplier) {
         super(category, item, recipeType, recipe);
         this.multiplier = multiplier;
+
+        // compressed machines follow their original machine and are not listed on their own
+        if (multiplier <= 1) {
+            SpeedHook.register(getId());
+        }
 
         new BlockMenuPreset(getId(), CompressedUtils.name("&6Auto Crafting Table", multiplier)) {
 
@@ -487,7 +494,7 @@ public class AutoCraftingTable extends SlimefunItem implements EnergyNetComponen
             return;
         }
 
-        int times = Math.min(multiplier, available);
+        int times = Math.min(multiplier * craftBudget(block), available);
         times = CompressedUtils.affordable(getCharge(block.getLocation()), getEnergyConsumption(), times);
         int fitting = CompressedUtils.maxFitting(menu, item, times, getOutputSlots());
 
@@ -538,5 +545,19 @@ public class AutoCraftingTable extends SlimefunItem implements EnergyNetComponen
             "&cAuto Crafting Table with an item", "&cto change the target recipe"
         );
     }
-}
 
+    /**
+     * The id used for machine-speed.yml: compressed machines (<id>_X<multiplier>) use the original machine.
+     */
+    @Nonnull
+    public String getSpeedId() {
+        return multiplier > 1 ? getId().replaceFirst("_X" + multiplier + "$", "") : getId();
+    }
+
+    /**
+     * How many crafts the speed of machine-speed.yml allows in this tick (the energy is taken per craft).
+     */
+    private int craftBudget(@Nonnull Block block) {
+        return SpeedBudget.crafts(getSpeedId(), block.getLocation());
+    }
+}
