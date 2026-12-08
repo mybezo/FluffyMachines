@@ -27,5 +27,5 @@ jobs:
         with:
           name: FluffyMachines
           # The shaded plugin jar; skips the "original-*.jar" that maven-shade leaves behind
-          path: target/FluffyMachines v*.jar
+          path: target/SF_FluffyMachines v*.jar
           if-no-files-found: error
