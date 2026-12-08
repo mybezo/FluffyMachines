@@ -181,7 +181,7 @@ public final class CompressedMachineSetup {
         }
 
         Config cfg = new Config(file);
-        cfg.setDefaultValue("enabled", true);
+        cfg.setDefaultValue("enabled", false);
         for (int multiplier : MULTIPLIERS) {
             cfg.setDefaultValue("multipliers.x" + multiplier, true);
         }
